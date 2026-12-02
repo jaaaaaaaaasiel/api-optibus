@@ -10,6 +10,10 @@ const { escapeRegex } = require('../utils/normalize');
 
 const SALT_ROUNDS = 10;
 
+// Hash de relleno: si el correo no existe se compara contra este hash de todos modos,
+// para que la respuesta tarde lo mismo y no se pueda descubrir qué correos están registrados.
+const DUMMY_HASH = bcrypt.hashSync('contraseña-de-relleno', SALT_ROUNDS);
+
 class UsuariosService {
 
   async getAll(filters = {}) {
@@ -83,6 +87,25 @@ class UsuariosService {
     }
 
     return current.save();
+  }
+
+  async login({ email, password }) {
+    // password tiene select:false en el modelo, por eso hay que pedirlo explícitamente
+    const usuario = await UsuarioModel
+      .findOne({ email: email.trim().toLowerCase() })
+      .select('+password');
+
+    const passwordOk = await bcrypt.compare(password, usuario ? usuario.password : DUMMY_HASH);
+
+    if (!usuario || !passwordOk) {
+      throw new AppError(401, 'Correo o contraseña incorrectos');
+    }
+
+    if (!usuario.activo) {
+      throw new AppError(403, 'La cuenta está desactivada. Contacta al administrador');
+    }
+
+    return usuario;
   }
 
   async delete(id) {

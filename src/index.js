@@ -46,6 +46,7 @@ async function starServer() {
             console.log('Usuarios');
             console.log(`  Datos: ${base}/api/usuarios`);
             console.log(`  Por id: ${base}/api/usuarios/:id`);
+            console.log(`  Login (POST): ${base}/api/usuarios/login`);
             console.log('');
             console.log('Zonas');
             console.log(`  Datos: ${base}/api/zonas`);

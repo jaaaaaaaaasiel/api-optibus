@@ -91,8 +91,34 @@ function validateUsuarioQuery(req, res, next) {
     return next();
 }
 
+// POST /api/usuarios/login
+// Solo exige que email y password vengan como texto. No se valida longitud ni formato
+// del correo: si no coincide con ningún usuario, el servicio responde 401.
+function validateLoginPayload(req, res, next) {
+    const body = req.body || {};
+    const errors = [];
+
+    ['email', 'password'].forEach(field => {
+        const value = body[field];
+
+        if (value === undefined || value === null || (typeof value === 'string' && value.trim() === '')) {
+            errors.push(`El campo ${field} es obligatorio`);
+        } else if (typeof value !== 'string') {
+            // evita que lleguen objetos tipo { "$ne": null } a la consulta de Mongo
+            errors.push(`El campo ${field} debe ser texto`);
+        }
+    });
+
+    if (errors.length > 0) {
+        return next(new AppError(400, 'La información enviada no es válida', errors));
+    }
+
+    return next();
+}
+
 module.exports = {
     validateUsuarioPayload,
     validateUsuarioQuery,
+    validateLoginPayload,
     ALLOWED_ROLES
 };
